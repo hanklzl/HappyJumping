@@ -75,6 +75,11 @@ CameraX → PoseDetector (MediaPipe wrapper) → PoseSignal (pure) → JumpCount
   so Room codegen breaks. Persistence uses **DataStore Preferences +
   kotlinx.serialization** (`DataStoreSessionRepository`). Don't reintroduce Room
   until a matching KSP exists.
+- **Pose delegate defaults to CPU.** The GPU (GL) delegate fails inference on
+  some GL stacks (emulators, flaky drivers) with `GL_INVALID_ENUM`, and the
+  failure surfaces per-frame — not at creation — so a creation-time try/catch
+  can't catch it. The Lite model runs real-time on CPU. Pass `preferGpu = true`
+  to `MediaPipePoseDetector` to opt in on known-good hardware.
 - **CameraX `ProcessCameraProvider.awaitInstance` is not in 1.6.1** here — use
   `getInstance(context)` + `addListener(..., ContextCompat.getMainExecutor())`.
 - **ImageAnalysis output is RGBA_8888** so `ImageProxy.toBitmap()` works directly

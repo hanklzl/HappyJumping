@@ -19,17 +19,28 @@ import kotlinx.coroutines.flow.SharedFlow
  * [PoseDetector] backed by MediaPipe Pose Landmarker (Tasks API), running fully
  * on-device in LIVE_STREAM mode. Tries the GPU delegate and falls back to CPU.
  */
+/**
+ * @param preferGpu try the GPU delegate first. Default false: the CPU delegate
+ *   runs the Lite model in real time and works reliably across devices and
+ *   emulators, whereas the GPU (GL) delegate fails inference on some GL stacks
+ *   (e.g. emulators), and that failure only surfaces per-frame, not at creation.
+ */
 class MediaPipePoseDetector(
   context: Context,
   modelAsset: String = "pose_landmarker_lite.task",
+  preferGpu: Boolean = false,
 ) : PoseDetector {
 
   private val _results = MutableSharedFlow<PoseResult>(extraBufferCapacity = 1)
   override val results: SharedFlow<PoseResult> = _results
 
-  private val landmarker: PoseLandmarker = createLandmarker(context, modelAsset)
+  private val landmarker: PoseLandmarker = createLandmarker(context, modelAsset, preferGpu)
 
-  private fun createLandmarker(context: Context, modelAsset: String): PoseLandmarker {
+  private fun createLandmarker(
+    context: Context,
+    modelAsset: String,
+    preferGpu: Boolean,
+  ): PoseLandmarker {
     fun build(delegate: Delegate): PoseLandmarker {
       val base = BaseOptions.builder()
         .setModelAssetPath(modelAsset)
@@ -47,6 +58,7 @@ class MediaPipePoseDetector(
         .build()
       return PoseLandmarker.createFromOptions(context, options)
     }
+    if (!preferGpu) return build(Delegate.CPU)
     return try {
       build(Delegate.GPU)
     } catch (e: RuntimeException) {

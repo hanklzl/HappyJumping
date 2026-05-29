@@ -37,6 +37,13 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+
+        // Ship only modern 64-bit ABIs (MediaPipe native libs are large).
+        // Override for a slim local build, e.g. -Pabi=x86_64 for an emulator.
+        ndk {
+            val abi = (project.findProperty("abi") as String?)
+            abiFilters += abi?.split(",") ?: listOf("arm64-v8a", "x86_64")
+        }
     }
 
     buildTypes {
