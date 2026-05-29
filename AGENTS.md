@@ -1,0 +1,76 @@
+# AGENTS.md
+
+> **Single source of truth for AI coding agents** working in this repository.
+> `CLAUDE.md` and `CODEX.md` are symlinks to this file. Edit this file only.
+
+## Project
+
+**HappyJumping** — an Android app that helps **children** practice jump rope.
+It uses the **rear camera + an on-device, offline pose model** to detect the
+jumping motion and **count jumps** in real time, with kid-friendly gamification.
+
+- Stack: **Kotlin, Jetpack Compose, CameraX, MVVM, Navigation3**.
+- Min SDK **29** (Android 10+), compile/target SDK **36**, JDK **17**, AGP 9.
+- Pose model: **MediaPipe Pose Landmarker (Tasks API)**, `pose_landmarker_lite`,
+  GPU delegate, `LIVE_STREAM`. Apache-2.0 SDK, CC-BY model, **fully offline, no
+  Play Services**. Design rationale: `docs/superpowers/specs/2026-05-30-happyjumping-design.md`.
+
+## Architecture (respect these boundaries)
+
+```
+CameraX → PoseDetector (MediaPipe wrapper) → PoseSignal (pure) → JumpCounter (pure)
+        → JumpSessionViewModel (StateFlow) → Compose UI
+        → SessionRepository (Room) + GoalsStore (DataStore)
+```
+
+- `JumpCounter` and `PoseSignal` are **pure Kotlin, zero Android imports**. They
+  live in `app/src/main/java/.../core/`. This is the TDD core.
+- `PoseDetector` is an **interface**; the MediaPipe implementation is one impl.
+  ViewModels depend on the interface so they can be tested with a fake.
+- **Never** put counting/threshold logic inside camera or Compose code.
+
+## Non-negotiable rules (HARNESS)
+
+1. **TDD is mandatory.** For any feature or bugfix in pure logic: write a
+   **failing test first** (red), then the minimum code to pass (green), then
+   refactor. Commits that add pure logic without tests will be rejected by the
+   pre-stop gate.
+2. **Pure logic must be unit-tested.** `core/` classes require JVM unit tests in
+   `app/src/test/`. Drive them with synthetic data (sine waves, noise, dropped
+   frames), never with real camera input.
+3. **Keep the model/camera layer decoupled** from business logic (see
+   Architecture). Business rules go in `core/`.
+4. **Quality gates must pass before claiming done:**
+   `./gradlew testDebugUnitTest lintDebug` must be green.
+5. **Don't break offline/open guarantees:** no dependency that requires Google
+   Play Services for pose detection; no network call at inference time.
+6. **Update this file** when conventions change or you learn something future
+   agents need (model quirks, device fps, threshold tuning).
+
+## Commands
+
+```bash
+./gradlew testDebugUnitTest        # fast JVM unit tests (the TDD loop)
+./gradlew lintDebug                # static analysis (Android Lint)
+./gradlew assembleDebug            # build the APK
+./gradlew connectedDebugAndroidTest # instrumented tests (needs device/emulator)
+```
+
+`android run`, `android screen`, `adb` are available for on-device verification.
+
+## Conventions
+
+- Package root: `com.example.happyjumping`. Sub-packages: `core` (pure logic),
+  `pose` (detector interface + MediaPipe impl), `camera`, `ui`, `data`, `theme`.
+- 2-space indentation (matches generated scaffold). Compose for all UI.
+- UI state via sealed `*UiState` + `StateFlow` (see existing `MainScreen`).
+- Kid-friendly UI: large typography, high-contrast bright colors, minimal text,
+  immediate positive feedback.
+- Licensing: keep `NOTICE` updated for any CC-BY / attribution-required asset
+  (the MediaPipe model).
+
+## Counting algorithm (summary — full detail in the spec)
+
+Normalized hip-vertical signal → EMA smoothing → hysteresis state machine with
+adaptive thresholds + refractory period. Gate on landmark visibility; pause and
+prompt when the child isn't fully in frame.

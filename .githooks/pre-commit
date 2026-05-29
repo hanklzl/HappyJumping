@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# HappyJumping harness: gate every commit on unit tests + Android Lint.
+# Enabled via:  git config core.hooksPath .githooks
+# Bypass intentionally (rare):  git commit --no-verify
+set -euo pipefail
+
+echo "[pre-commit] Running unit tests + lint (harness gate)…"
+
+# Only gate when there are staged Kotlin/Gradle changes; docs-only commits skip.
+if git diff --cached --name-only | grep -Eq '\.(kt|kts)$'; then
+  ./gradlew --console=plain testDebugUnitTest lintDebug
+  echo "[pre-commit] ✓ tests + lint passed"
+else
+  echo "[pre-commit] no Kotlin/Gradle changes staged — skipping build gate"
+fi
