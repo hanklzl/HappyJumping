@@ -69,6 +69,23 @@ CameraX → PoseDetector (MediaPipe wrapper) → PoseSignal (pure) → JumpCount
 - Licensing: keep `NOTICE` updated for any CC-BY / attribution-required asset
   (the MediaPipe model).
 
+## Build learnings (keep current)
+
+- **No Room/KSP:** KSP has no release matching Kotlin 2.3.20 in this toolchain,
+  so Room codegen breaks. Persistence uses **DataStore Preferences +
+  kotlinx.serialization** (`DataStoreSessionRepository`). Don't reintroduce Room
+  until a matching KSP exists.
+- **CameraX `ProcessCameraProvider.awaitInstance` is not in 1.6.1** here — use
+  `getInstance(context)` + `addListener(..., ContextCompat.getMainExecutor())`.
+- **ImageAnalysis output is RGBA_8888** so `ImageProxy.toBitmap()` works directly
+  for MediaPipe `BitmapImageBuilder`.
+- The pose `.task` model is **downloaded at build time** (`downloadPoseModel`
+  task) into `assets/`, not committed.
+- The skeleton overlay is decorative (no rotation/aspect correction); counting
+  relies on the precise normalized signal, not overlay coordinates.
+- On-device fps/accuracy must be validated on **real hardware** — unit tests
+  cover the pure counting pipeline only.
+
 ## Counting algorithm (summary — full detail in the spec)
 
 Normalized hip-vertical signal → EMA smoothing → hysteresis state machine with

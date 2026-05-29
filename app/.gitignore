@@ -1,1 +1,3 @@
 /build
+# On-device model is fetched at build time (see app/build.gradle.kts)
+/src/main/assets/pose_landmarker_lite.task

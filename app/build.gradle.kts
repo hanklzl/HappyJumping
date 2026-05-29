@@ -1,8 +1,32 @@
+import java.net.URI
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.kotlin.serialization)
 }
+
+// Downloads the on-device pose model into assets/ if missing. The model is
+// CC-BY (see NOTICE) and is fetched at build time rather than committed, to
+// keep the repository lean. Runs offline once the file exists.
+val poseModelFile = layout.projectDirectory.file("src/main/assets/pose_landmarker_lite.task")
+val downloadPoseModel by tasks.registering {
+  val out = poseModelFile.asFile
+  outputs.file(out)
+  doLast {
+    if (!out.exists() || out.length() == 0L) {
+      out.parentFile.mkdirs()
+      val url = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/" +
+        "pose_landmarker_lite/float16/latest/pose_landmarker_lite.task"
+      logger.lifecycle("Downloading pose model from $url")
+      URI(url).toURL().openStream().use { input ->
+        out.outputStream().use { input.copyTo(it) }
+      }
+    }
+  }
+}
+
+tasks.named("preBuild") { dependsOn(downloadPoseModel) }
 
 android {
     namespace = "com.example.happyjumping"
@@ -81,4 +105,17 @@ dependencies {
   implementation(libs.androidx.navigation3.ui)
   implementation(libs.androidx.navigation3.runtime)
   implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+
+  // CameraX
+  implementation(libs.camerax.core)
+  implementation(libs.camerax.camera2)
+  implementation(libs.camerax.lifecycle)
+  implementation(libs.camerax.view)
+
+  // On-device pose detection (MediaPipe Tasks, Apache-2.0, fully offline)
+  implementation(libs.mediapipe.tasks.vision)
+
+  // Persistence (no Room/KSP: DataStore + kotlinx.serialization)
+  implementation(libs.androidx.datastore.preferences)
+  implementation(libs.kotlinx.serialization.json)
 }
