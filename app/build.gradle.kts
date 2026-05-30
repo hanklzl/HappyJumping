@@ -28,6 +28,12 @@ val downloadPoseModel by tasks.registering {
 
 tasks.named("preBuild") { dependsOn(downloadPoseModel) }
 
+// Release version is injected via -PversionName / -PversionCode (e.g. by the
+// release workflow, derived from the git tag). Local/CI builds without these
+// properties keep the historical 1 / "1.0" defaults.
+val releaseVersionName = (project.findProperty("versionName") as String?) ?: "1.0"
+val releaseVersionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
+
 android {
     namespace = "com.example.happyjumping"
     compileSdk = 36
@@ -35,8 +41,8 @@ android {
         applicationId = "com.example.happyjumping"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = releaseVersionCode
+        versionName = releaseVersionName
 
         // Ship only modern 64-bit ABIs (MediaPipe native libs are large).
         // Override for a slim local build, e.g. -Pabi=x86_64 for an emulator.
