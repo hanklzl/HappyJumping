@@ -55,10 +55,13 @@ android {
         versionName = releaseVersionName
 
         // Ship only modern 64-bit ABIs (MediaPipe native libs are large).
-        // Override for a slim local build, e.g. -Pabi=x86_64 for an emulator.
+        // The splits.abi block below drives ABI selection for release builds.
+        // ndk.abiFilters must NOT duplicate splits.abi.include — leave it empty
+        // so AGP doesn't raise a "Conflicting configuration" error. A -Pabi
+        // override is still accepted for single-ABI local/emulator builds.
         ndk {
             val abi = (project.findProperty("abi") as String?)
-            abiFilters += abi?.split(",") ?: listOf("arm64-v8a", "x86_64")
+            if (abi != null) abiFilters += abi.split(",")
         }
     }
 
@@ -81,6 +84,17 @@ android {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+    }
+
+    // Per-ABI split APKs: smaller downloads, one file per architecture.
+    // Kept in sync with defaultConfig.ndk.abiFilters above.
+    splits {
+      abi {
+        isEnable = true
+        reset()
+        include("arm64-v8a", "x86_64")
+        isUniversalApk = false
+      }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
