@@ -90,6 +90,21 @@ CameraX → PoseDetector (MediaPipe wrapper) → PoseSignal (pure) → JumpCount
   relies on the precise normalized signal, not overlay coordinates.
 - On-device fps/accuracy must be validated on **real hardware** — unit tests
   cover the pure counting pipeline only.
+- **Release versioning:** `versionName`/`versionCode` are overridable via
+  `-PversionName=` / `-PversionCode=` (the release workflow injects them from the
+  git tag / run number); they fall back to `"1.0"` / `1` for local/CI builds.
+- **Release outputs are per-ABI split APKs** (`app-arm64-v8a-release.apk`,
+  `app-x86_64-release.apk`) under `app/build/outputs/apk/release/`; no universal
+  APK is produced. ABI splits and the `-Pabi` slim-build override are mutually
+  exclusive: passing `-Pabi` (e.g. `-Pabi=x86_64`) disables splits and builds a
+  single APK via `ndk.abiFilters`, while omitting it enables `splits.abi` to emit
+  one APK per ABI. AGP 9 forbids `ndk.abiFilters` and `splits.abi.include` from
+  both being set at once.
+- **Release signing is conditional:** it activates only when
+  `ANDROID_RELEASE_KEYSTORE_PATH` (+ `ANDROID_RELEASE_STORE_PASSWORD` /
+  `ANDROID_RELEASE_KEY_PASSWORD`) are set; otherwise the release build is
+  unsigned. Secrets live in the GitHub `release` Environment; the keystore comes
+  from the `hanklzl/musicfree-android-signing` repo and is never committed.
 
 ## Counting algorithm (summary — full detail in the spec)
 
