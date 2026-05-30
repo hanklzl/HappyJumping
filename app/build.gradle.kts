@@ -54,11 +54,11 @@ android {
         versionCode = releaseVersionCode
         versionName = releaseVersionName
 
-        // Ship only modern 64-bit ABIs (MediaPipe native libs are large).
-        // The splits.abi block below drives ABI selection for release builds.
-        // ndk.abiFilters must NOT duplicate splits.abi.include — leave it empty
-        // so AGP doesn't raise a "Conflicting configuration" error. A -Pabi
-        // override is still accepted for single-ABI local/emulator builds.
+        // ABI selection. Default (no -Pabi): the splits.abi block below emits
+        // per-ABI split APKs and ndk.abiFilters stays empty. With a -Pabi
+        // override (e.g. -Pabi=x86_64 for an emulator), splits are disabled and
+        // abiFilters produces a single slim APK. The two are mutually exclusive
+        // because AGP forbids abiFilters and splits.abi.include both being set.
         ndk {
             val abi = (project.findProperty("abi") as String?)
             if (abi != null) abiFilters += abi.split(",")
@@ -86,11 +86,12 @@ android {
         }
     }
 
-    // Per-ABI split APKs: smaller downloads, one file per architecture.
-    // Kept in sync with defaultConfig.ndk.abiFilters above.
+    // Per-ABI split APKs: smaller downloads, one file per architecture. Disabled
+    // when a -Pabi override is supplied (then ndk.abiFilters drives a single slim
+    // APK), since AGP forbids abiFilters and splits.abi.include both being set.
     splits {
       abi {
-        isEnable = true
+        isEnable = (project.findProperty("abi") as String?) == null
         reset()
         include("arm64-v8a", "x86_64")
         isUniversalApk = false
