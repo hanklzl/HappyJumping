@@ -34,6 +34,16 @@ tasks.named("preBuild") { dependsOn(downloadPoseModel) }
 val releaseVersionName = (project.findProperty("versionName") as String?) ?: "1.0"
 val releaseVersionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
 
+// Release signing material is supplied via environment variables (names match
+// the hanklzl/musicfree-android-signing convention). When the keystore file and
+// passwords are absent (debug builds, contributors), the release build stays
+// unsigned — exactly as before.
+val releaseKeystorePath = System.getenv("ANDROID_RELEASE_KEYSTORE_PATH")
+val releaseKeystoreFile = releaseKeystorePath?.let { file(it) }
+val hasReleaseSigning = releaseKeystoreFile?.exists() == true &&
+  System.getenv("ANDROID_RELEASE_STORE_PASSWORD") != null &&
+  System.getenv("ANDROID_RELEASE_KEY_PASSWORD") != null
+
 android {
     namespace = "com.example.happyjumping"
     compileSdk = 36
@@ -52,8 +62,22 @@ android {
         }
     }
 
+    signingConfigs {
+      if (hasReleaseSigning) {
+        create("release") {
+          storeFile = releaseKeystoreFile
+          storePassword = System.getenv("ANDROID_RELEASE_STORE_PASSWORD")
+          keyAlias = System.getenv("ANDROID_RELEASE_KEY_ALIAS") ?: "musicfree-release"
+          keyPassword = System.getenv("ANDROID_RELEASE_KEY_PASSWORD")
+        }
+      }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
