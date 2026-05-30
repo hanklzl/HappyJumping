@@ -34,6 +34,10 @@ tasks.named("preBuild") { dependsOn(downloadPoseModel) }
 val releaseVersionName = (project.findProperty("versionName") as String?) ?: "1.0"
 val releaseVersionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
 
+// ABI override for slim local builds (e.g. -Pabi=x86_64). When set, splits are
+// disabled and ndk.abiFilters drives a single APK; when null, per-ABI splits run.
+val abiOverride = (project.findProperty("abi") as String?)
+
 // Release signing material is supplied via environment variables (names match
 // the hanklzl/musicfree-android-signing convention). When the keystore file and
 // passwords are absent (debug builds, contributors), the release build stays
@@ -60,8 +64,7 @@ android {
         // abiFilters produces a single slim APK. The two are mutually exclusive
         // because AGP forbids abiFilters and splits.abi.include both being set.
         ndk {
-            val abi = (project.findProperty("abi") as String?)
-            if (abi != null) abiFilters += abi.split(",")
+            if (abiOverride != null) abiFilters += abiOverride.split(",")
         }
     }
 
@@ -90,12 +93,12 @@ android {
     // when a -Pabi override is supplied (then ndk.abiFilters drives a single slim
     // APK), since AGP forbids abiFilters and splits.abi.include both being set.
     splits {
-      abi {
-        isEnable = (project.findProperty("abi") as String?) == null
-        reset()
-        include("arm64-v8a", "x86_64")
-        isUniversalApk = false
-      }
+        abi {
+            isEnable = abiOverride == null
+            reset()
+            include("arm64-v8a", "x86_64")
+            isUniversalApk = false
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
