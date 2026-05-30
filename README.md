@@ -32,7 +32,7 @@ open-source, privacy-respecting kids' app.
 ## Tech stack
 
 Kotlin · Jetpack Compose · CameraX · MediaPipe Tasks Vision · MVVM ·
-Navigation3 · Room · DataStore · min SDK 29 (Android 10+).
+Navigation3 · DataStore · kotlinx.serialization · min SDK 29 (Android 10+).
 
 ## Build
 

@@ -41,7 +41,8 @@ val abiOverride = (project.findProperty("abi") as String?)
 // Release signing material is supplied via environment variables (names match
 // the hanklzl/musicfree-android-signing convention). When the keystore file and
 // passwords are absent (debug builds, contributors), the release build stays
-// unsigned — exactly as before.
+// unsigned — exactly as before. KEY_ALIAS is not part of this guard because it
+// has a hardcoded fallback ("musicfree-release") below.
 val releaseKeystorePath = System.getenv("ANDROID_RELEASE_KEYSTORE_PATH")
 val releaseKeystoreFile = releaseKeystorePath?.let { file(it) }
 val hasReleaseSigning = releaseKeystoreFile?.exists() == true &&
