@@ -45,6 +45,33 @@ android run                      # deploy to a connected device/emulator
 
 Requires JDK 17 and the Android SDK (compile SDK 36).
 
+## Releasing
+
+Releases are produced by `.github/workflows/release.yml`. Push a version tag:
+
+```bash
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+This builds **signed, per-ABI split APKs** (`arm64-v8a`, `x86_64`) and publishes
+a GitHub Release with auto-generated notes. You can also trigger it manually
+from the **Actions** tab (provide the version, e.g. `1.2.0`). Tags containing a
+hyphen (e.g. `v1.2.0-beta`) are published as pre-releases.
+
+Signing uses the keystore from the private `hanklzl/musicfree-android-signing`
+repository. The four signing values must be set as **secrets in the GitHub
+Environment named `release`** (never committed here):
+
+- `ANDROID_RELEASE_KEYSTORE_BASE64` — `base64 -i musicfree-release.jks`
+- `ANDROID_RELEASE_STORE_PASSWORD`
+- `ANDROID_RELEASE_KEY_ALIAS` (`musicfree-release`)
+- `ANDROID_RELEASE_KEY_PASSWORD`
+
+To build a signed release locally, export the `ANDROID_RELEASE_KEYSTORE_PATH`
+plus the password/alias env vars (see the signing repo's README) and run
+`./gradlew :app:assembleRelease`.
+
 ## Development
 
 This project is developed test-first (TDD) with the help of AI coding agents.
